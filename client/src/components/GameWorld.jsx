@@ -1,6 +1,7 @@
 import React, { useRef, useEffect, useCallback, useState } from 'react';
+import { getEventPos, isMobile } from '../utils/touch.js';
 import { hasItem } from './BuildPanel.jsx';
-import { getWeather, WEATHER_TYPES, getVolunteerState, VOLUNTEERS, getChallengeState, getEmergencyState, getGrowthStage, GROWTH_STAGES, getCommunityEvent } from '../utils/gameSystems.js';
+import { getWeather, WEATHER_TYPES, getVolunteerState, VOLUNTEERS, getChallengeState, getEmergencyState, getGrowthStage, GROWTH_STAGES, getCommunityEvent, getSeason, SEASONS } from '../utils/gameSystems.js';
 import {
   GRASS,GRASS_F,PATH_T,WALL_T,FLOOR_T,ROOF_T,WATER_T,getTile,drawSprite,
   FURN_BED,FURN_BOWL_F,FURN_BOWL_W,FURN_BALL,FURN_CONE,
@@ -295,6 +296,7 @@ export default function GameWorld({gameState:gs,animals,adopters,lastAction,sele
     const ctx=cvs.getContext('2d');ctx.imageSmoothingEnabled=false;
     const map=buildMap(gs);
     const weatherId=getWeather(gs?.day||1);const weather=WEATHER_TYPES[weatherId]||{};
+    const seasonId=getSeason(gs?.day||1);const season=SEASONS[seasonId]||{};
     const isRain=weatherId==='rainy'||weatherId==='stormy';
     const isSnow=weatherId==='snowy';const isHot=weatherId==='hot';
     const isNight=gs?.day%5===0,isSunset=gs?.day%3===0&&!isNight;
@@ -303,7 +305,7 @@ export default function GameWorld({gameState:gs,animals,adopters,lastAction,sele
     const volunteers=getVolunteerState();
     const challenges=getChallengeState();
 
-    ctx.fillStyle='#7BC67B';ctx.fillRect(0,0,cw,ch);
+    ctx.fillStyle='#82D082';ctx.fillRect(0,0,cw,ch);
 
     // ── TILES ──
     for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)drawSprite(ctx,getTile(map[y][x]),x*ST,y*ST,SC);
@@ -346,7 +348,7 @@ export default function GameWorld({gameState:gs,animals,adopters,lastAction,sele
     if(hasItem('play_tunnel')){drawSprite(ctx,SPR_TUNNEL,4.5*ST,16*ST,SC);}
     if(hasItem('play_tower')){ctx.fillStyle='#C09060';ctx.fillRect(1.5*ST,14.5*ST,ST*0.6,ST*2.5);ctx.fillRect(1.2*ST,14.2*ST,ST*1.2,ST*0.4);ctx.fillRect(1.2*ST,15.2*ST,ST*1.2,ST*0.4);ctx.fillRect(1.2*ST,16.2*ST,ST*1.4,ST*0.4);drawSprite(ctx,ICO_PAW,1.4*ST,14*ST,2);}
     if(hasItem('play_agility')){for(let i=0;i<2;i++){ctx.strokeStyle='#FFD93D';ctx.lineWidth=3;ctx.beginPath();ctx.arc(4*ST+i*ST*1.5,14.5*ST,ST*0.35,0,Math.PI*2);ctx.stroke();}}
-    if(hasItem('play_ball')){ctx.strokeStyle='rgba(139,111,71,0.4)';ctx.lineWidth=2;ctx.strokeRect(1*ST,13.5*ST,6*ST,5*ST);}
+    if(hasItem('play_ball')){ctx.strokeStyle='rgba(139,120,80,0.3)';ctx.lineWidth=2;ctx.strokeRect(1*ST,13.5*ST,6*ST,5*ST);}
 
     // Clinic items
     if(hasItem('clinic_kit')){drawSprite(ctx,SPR_MEDKIT,20.2*ST,1*ST,SC);}
@@ -368,7 +370,7 @@ export default function GameWorld({gameState:gs,animals,adopters,lastAction,sele
     if(hasItem('garden_butterfly')){const bfx=23*ST+Math.sin(ts/500)*ST,bfy=14.5*ST+Math.cos(ts/400)*8;ctx.fillStyle='#FF8ED4';ctx.beginPath();ctx.ellipse(bfx-4,bfy,3+Math.sin(ts/150),3,0,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(bfx+4,bfy,3+Math.sin(ts/150),3,0,0,Math.PI*2);ctx.fill();}
     if(hasItem('garden_pond')){drawSprite(ctx,SPR_POND,23*ST,16.3*ST,SC);const ripple=Math.sin(ts/400)*2;ctx.strokeStyle='rgba(255,255,255,0.2)';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(24*ST,17*ST+ripple,ST*0.4,ST*0.15,0,0,Math.PI*2);ctx.stroke();}
     if(hasItem('garden_gazebo')){drawSprite(ctx,SPR_GAZEBO,21.5*ST,16.5*ST,SC);}
-    if(hasItem('garden_bed')){ctx.strokeStyle='rgba(139,111,71,0.5)';ctx.lineWidth=2;ctx.strokeRect(21*ST,13.5*ST,6*ST,5*ST);
+    if(hasItem('garden_bed')){ctx.strokeStyle='rgba(139,120,80,0.35)';ctx.lineWidth=2;ctx.strokeRect(21*ST,13.5*ST,6*ST,5*ST);
       // Garden attraction stars
       const gLvl=['garden_bed','garden_tree','garden_butterfly','garden_pond','garden_gazebo'].filter(k=>hasItem(k)).length;
       for(let i=0;i<gLvl;i++)drawSprite(ctx,ICO_STAR,21.5*ST+i*12,18.3*ST,1.5);
@@ -606,6 +608,15 @@ export default function GameWorld({gameState:gs,animals,adopters,lastAction,sele
     
     
 
+    // ── SEASON PARTICLES ──
+    if(season.bg){ctx.fillStyle=season.bg;ctx.fillRect(0,0,cw,ch);}
+    // Season particles
+    if(seasonId==='spring'){for(let i=0;i<12;i++){const px=(Math.sin(ts/3000+i*5)*0.5+0.5)*cw,py=((ts/4000+i*0.08)%1)*ch;ctx.fillStyle='rgba(255,183,197,0.5)';ctx.beginPath();ctx.ellipse(px,py,3,2,ts/500+i,0,Math.PI*2);ctx.fill();}}
+    if(seasonId==='autumn'){for(let i=0;i<10;i++){const px=(Math.sin(ts/2500+i*7)*0.5+0.5)*cw,py=((ts/3500+i*0.09)%1)*ch;ctx.fillStyle=['#E87040','#D4943C','#C06030'][i%3];ctx.beginPath();ctx.ellipse(px,py,4,2,ts/400+i*2,0,Math.PI*2);ctx.fill();}}
+    if(seasonId==='winter'){for(let i=0;i<20;i++){const px=(Math.sin(ts/4000+i*3)*0.5+0.5)*cw,py=((ts/5000+i*0.05)%1)*ch;ctx.fillStyle='rgba(255,255,255,0.6)';ctx.beginPath();ctx.arc(px,py,1.5+Math.sin(i)*0.5,0,Math.PI*2);ctx.fill();}}
+    if(seasonId==='spring'){for(let i=0;i<12;i++){const px=(Math.sin(ts/3000+i*5)*0.5+0.5)*cw,py=((ts/8000+i*0.07)%1.2)*ch;ctx.fillStyle=i%3===0?'#FFB0C0':'#FFC0D0';ctx.beginPath();ctx.ellipse(px,py,3,2,ts/1000+i,0,Math.PI*2);ctx.fill();}}
+    if(seasonId==='autumn'){for(let i=0;i<8;i++){const px=(Math.sin(ts/4000+i*4)*0.5+0.5)*cw,py=((ts/6000+i*0.08)%1.2)*ch;ctx.fillStyle=i%2===0?'#D07030':'#E09040';ctx.beginPath();ctx.ellipse(px,py,4,2,ts/800+i*2,0,Math.PI*2);ctx.fill();}}
+
     // ── VOLUNTEER NPCs (small pixel people on path) ──
     const volColors={feeder:'#E8734A',cleaner:'#6AAED6',walker:'#6BBF6B',medic:'#A080C8'};
     volunteers.forEach((vId,vi)=>{
@@ -655,14 +666,14 @@ export default function GameWorld({gameState:gs,animals,adopters,lastAction,sele
     if(emergency&&(gs?.day||1)<=emergency.deadline){
       // Red pulsing border
       const pulse=0.15+Math.sin(ts/300)*0.08;
-      ctx.strokeStyle=`rgba(212,64,64,${pulse})`;ctx.lineWidth=4;
+      ctx.strokeStyle=`rgba(200,112,96,${pulse})`;ctx.lineWidth=3;
       ctx.strokeRect(2,2,cw-4,ch-4);
       // Warning icon flashing
       if(Math.sin(ts/400)>0){
         drawSprite(ctx,ICO_EXCLAM,cw-30,6,3);
       }
       // Emergency banner at top
-      ctx.fillStyle=`rgba(212,64,64,${0.7+Math.sin(ts/200)*0.1})`;
+      ctx.fillStyle=`rgba(200,112,96,${0.7+Math.sin(ts/200)*0.1})`;
       ctx.fillRect(cw/2-80,2,160,16);
       
       drawSprite(ctx,ICO_EXCLAM,cw/2-10,4,2.5);
@@ -694,7 +705,7 @@ export default function GameWorld({gameState:gs,animals,adopters,lastAction,sele
 
     // Shadow (scaled)
     ctx.fillStyle='rgba(0,0,0,0.1)';ctx.beginPath();ctx.ellipse(px+ST/2,py+ST-2,14*growthScale,5*growthScale,0,0,Math.PI*2);ctx.fill();
-    drawSprite(ctx,fr,px+(ST-AT*spriteSize)/2,py-6+offsetY,spriteSize,flip);
+    if(!ent.petTimer||ent.petTimer<=0){drawSprite(ctx,fr,px+(ST-AT*spriteSize)/2,py-6+offsetY,spriteSize,flip);}
     // Baby bow / Senior glasses
     if(stage==='baby'){ctx.fillStyle='#FF8ED4';ctx.beginPath();ctx.arc(px+ST/2+8*growthScale,py-2+offsetY,4,0,Math.PI*2);ctx.fill();ctx.fillStyle='#E070B0';ctx.beginPath();ctx.arc(px+ST/2+8*growthScale,py-2+offsetY,2,0,Math.PI*2);ctx.fill();}
     if(stage==='senior'){ctx.strokeStyle='#6070A0';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(px+ST/2-5,py+4+offsetY,4,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(px+ST/2+7,py+4+offsetY,4,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.moveTo(px+ST/2-1,py+4+offsetY);ctx.lineTo(px+ST/2+3,py+4+offsetY);ctx.stroke();}
@@ -740,7 +751,16 @@ export default function GameWorld({gameState:gs,animals,adopters,lastAction,sele
     if(ent.data.happiness>75&&!ent.actionFx&&!ent.socialState&&Math.sin(ts/2000+ent.id)>.7)drawSprite(ctx,ICO_HEART,px+ST-2,py-14,1.5);
 
     // Pet response
-    if(ent.petTimer>0){const p=ent.petTimer/800;for(let i=0;i<3;i++){ctx.globalAlpha=Math.max(0,p);drawSprite(ctx,ICO_HEART,px+ST/2+Math.sin(ts/200+i*1.3)*16-6,py-10-(1-p)*25-i*8,1.5);ctx.globalAlpha=1;}}
+    if(ent.petTimer>0){const p=ent.petTimer/800;
+      // Bounce animal
+      const bounce=Math.sin(p*Math.PI*3)*4*p;
+      // Hearts float up
+      for(let i=0;i<3;i++){ctx.globalAlpha=Math.max(0,p);drawSprite(ctx,ICO_HEART,px+ST/2+Math.sin(ts/200+i*1.3)*16-6,py-10-(1-p)*30-i*10,1.5);ctx.globalAlpha=1;}
+      // Sparkles
+      drawSprite(ctx,ICO_SPARKLE,px+Math.sin(ts/150)*12,py-8-(1-p)*15,1.2*p);
+      // Apply bounce offset to sprite
+      drawSprite(ctx,fr,px+(ST-AT*spriteSize)/2,py-6+offsetY-bounce,spriteSize,flip);
+    } // end pet bounce
 
     // Action FX
     if(ent.actionFx){
@@ -757,7 +777,7 @@ export default function GameWorld({gameState:gs,animals,adopters,lastAction,sele
       ctx.strokeStyle='#F5C542';ctx.lineWidth=2;ctx.strokeRect(px-2,py-8,ST+4,ST+10);
       ctx.font='bold 10px Quicksand';const tw=ctx.measureText(ent.name).width;
       ctx.fillStyle='rgba(255,248,231,0.92)';ctx.fillRect(px+ST/2-tw/2-5,py+ST+4,tw+10,15);
-      ctx.fillStyle='#3D2B1F';ctx.textAlign='center';ctx.fillText(ent.name,px+ST/2,py+ST+15);
+      ctx.fillStyle='#5A4030';ctx.textAlign='center';ctx.fillText(ent.name,px+ST/2,py+ST+15);
       // Friendship indicators
       const fKeys=Object.keys(ent.friendships).filter(k=>ent.friendships[k]>1);
       if(fKeys.length>0){
@@ -771,7 +791,11 @@ export default function GameWorld({gameState:gs,animals,adopters,lastAction,sele
   const toWorld=(e)=>{
     if(!ref.current)return{x:0,y:0};
     const r=ref.current.getBoundingClientRect();
-    return{x:(e.clientX-r.left)*(cw/r.width),y:(e.clientY-r.top)*(ch/r.height)};
+    let cx,cy;
+    if(e.touches&&e.touches.length>0){cx=e.touches[0].clientX;cy=e.touches[0].clientY;}
+    else if(e.changedTouches&&e.changedTouches.length>0){cx=e.changedTouches[0].clientX;cy=e.changedTouches[0].clientY;}
+    else{cx=e.clientX;cy=e.clientY;}
+    return{x:(cx-r.left)*(cw/r.width),y:(cy-r.top)*(ch/r.height)};
   };
   const getEntAt=(mx,my)=>{
     let best=null,bestDist=Infinity;
@@ -831,7 +855,7 @@ export default function GameWorld({gameState:gs,animals,adopters,lastAction,sele
       drag.current.curX=x;drag.current.curY=y;
       const dist=Math.hypot(x-drag.current.startX,y-drag.current.startY);
       const elapsed=Date.now()-drag.current.startTime;
-      if(dist>6&&elapsed>80){
+      if(dist>12&&elapsed>100){
         drag.current.isDragging=true;
         const ent=ents.current.find(en=>en.id===drag.current.entId);
         if(ent){ent.st='dragged';ent.outOfPen=true;}
@@ -907,9 +931,10 @@ export default function GameWorld({gameState:gs,animals,adopters,lastAction,sele
   return <div ref={wrapRef} className="cw">
     <canvas ref={ref} width={cw} height={ch}
       onMouseDown={onMouseDown} onMouseMove={onMouseMove} onMouseUp={onMouseUp}
+      onTouchStart={e=>{e.preventDefault();onMouseDown(e);}} onTouchMove={e=>{e.preventDefault();onMouseMove(e);}} onTouchEnd={e=>{e.preventDefault();onMouseUp(e);}}
       onMouseLeave={()=>{drag.current=null;}}
       className="game-canvas"
-      style={{cursor:drag.current?.isDragging?'grabbing':hover?'pointer':'default'}}
+      style={{touchAction:'none',cursor:drag.current?.isDragging?'grabbing':hover?'pointer':'default'}}
     />
   </div>;
 }

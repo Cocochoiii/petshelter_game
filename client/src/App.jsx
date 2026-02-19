@@ -7,11 +7,12 @@ import CollectionPanel from './components/CollectionPanel.jsx';
 import CatchStrays from './components/CatchStrays.jsx';
 import AdopterSearch from './components/AdopterSearch.jsx';
 import BuildPanel from "./components/BuildPanel.jsx";
+import Tutorial from './components/Tutorial.jsx';
 import { WelcomeScreen, EventsModal, AchievementPopup, AdoptionModal, AdoptedWall, ActivityLog } from './components/UI.jsx';
 import { spriteToURL, ICO_COIN, ICO_STAR, ICO_PAW, ICO_HOME, ICO_HAMMER, ICO_SCROLL, ICO_HEART, ICO_CLOCK, ICO_TROPHY, ICO_MUSIC, TOOLS } from './components/sprites.js';
 import { sfxClick, sfxSelect, sfxAction, sfxAdopt, sfxAchievement, sfxNextDay, sfxError, sfxCoin, startBGM, toggleMute } from './utils/sound.js';
 import { VolunteerPanel } from './components/GameHUD.jsx';
-import { updateChallenge, saveChallengeState, generateDailyChallenges } from './utils/gameSystems.js';
+import { updateChallenge, saveChallengeState, generateDailyChallenges, getSeason, SEASONS, saveToSlot, loadFromSlot, getSaveSlots, exportSave, importSave } from './utils/gameSystems.js';
 import { getRepLevel, getNextRepLevel } from './utils/systems.js';
 
 const TABS = [
@@ -32,7 +33,8 @@ export default function App() {
   const [started, setStarted] = useState(false);
   const [tool, setTool] = useState(null);
   const [muted, setMuted] = useState(false);
-  const [activeScene, setActiveScene] = useState(null); // {animalData, sceneId}
+  const [activeScene, setActiveScene] = useState(null);
+  const [showTutorial, setShowTutorial] = useState(!localStorage.getItem('pp_tutorial_done')); // {animalData, sceneId}
 
   // Scene interaction complete handler
   const handleSceneComplete = useCallback((sceneId, scene) => {
@@ -95,6 +97,8 @@ export default function App() {
 
   if (!started) return <WelcomeScreen onStart={async n => { localStorage.removeItem('pet_paradise_upgrades'); await g.setPlayerName(n); setStarted(true); startBGM(); }} />;
 
+  if (showTutorial) return <Tutorial onComplete={() => setShowTutorial(false)} />;
+
   const s = g.gs, urg = g.animals.filter(a => a.health < 25 || a.hygiene < 15 || a.hunger < 15).length;
   const rl = getRepLevel(s?.reputation || 0), nl = getNextRepLevel(s?.reputation || 0);
   const rp = nl ? ((s.reputation - rl.minRep) / (nl.minRep - rl.minRep)) * 100 : 100;
@@ -121,7 +125,7 @@ export default function App() {
         </div>
         <div className="hud-r">
           <button className="mu" onClick={()=>{setMuted(toggleMute());sfxClick();}} title="[M]ute"><img src={spriteToURL(ICO_MUSIC,2.5)} className="ri" alt="" style={{opacity:muted?.3:1}}/></button>
-          <span className="hd">Day {s?.day}</span>
+          <span className="hd" style={{color:SEASONS[getSeason(s?.day||1)]?.color}}>Day {s?.day} - {SEASONS[getSeason(s?.day||1)]?.name}</span>
           <button className="nd" onClick={handleNextDay} disabled={g.busy}>Next Day</button>
         </div>
       </header>
@@ -148,10 +152,33 @@ export default function App() {
         )}
         {tab==='rescue'&&<CatchStrays onCatch={async(stray)=>{sfxAdopt();await g.rescue({name:stray.name,species:stray.species,breed:stray.breed||'Mixed',coat:stray.coat});updateChallenge('rescue');}} currentCount={g.animals?.length||0} maxCapacity={s?.max_capacity||6}/>}
         {tab==='fair'&&<AdopterSearch onFound={async(family)=>{sfxCoin();await g.addAdopter(family);}} currentAdopters={g.adopters?.length||0}/>}
-        {tab==='build'&&<div><BuildPanel gameState={s} onServerBuild={id=>{sfxCoin();g.buyUpgrade(id);}} onSpendCoins={async cost=>{await g.spendCoins(cost);}} busy={g.busy}/><VolunteerPanel gameState={s}/></div>}
+        {tab==='build'&&<div><BuildPanel gameState={s} onServerBuild={id=>{sfxCoin();g.buyUpgrade(id);}} onSpendCoins={async cost=>{await g.spendCoins(cost);}} busy={g.busy}/><VolunteerPanel gameState={s}/>
+          <div className="save-panel">
+            <div className="save-title">Save & Export</div>
+            <div className="save-slots">{[1,2,3].map(slot=>{const saves=getSaveSlots();const sv=saves[slot];return <div key={slot} className={`save-slot${sv?' active':''}`} onClick={()=>{if(sv&&window.confirm(`Load save ${slot}?`)){loadFromSlot(slot);window.location.reload();}}}><div className="ss-day">{sv?`Slot ${slot}`:`Empty ${slot}`}</div><div className="ss-info">{sv?new Date(sv.date).toLocaleDateString():'No save'}</div></div>})}</div>
+            <div className="save-btns">
+              <button className="save-btn" onClick={()=>{saveToSlot(1);sfxCoin();alert('Saved to Slot 1!');}}>Quick Save</button>
+              <button className="save-btn blue" onClick={()=>{const d=exportSave();const b=new Blob([d],{type:'application/json'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download='pet-paradise-save.json';a.click();}}>Export JSON</button>
+              <button className="save-btn blue" onClick={()=>{const i=document.createElement('input');i.type='file';i.accept='.json';i.onchange=e=>{const r=new FileReader();r.onload=()=>{try{importSave(r.result);window.location.reload();}catch{alert('Invalid save file');}};r.readAsText(e.target.files[0]);};i.click();}}>Import JSON</button>
+            </div>
+          </div>
+        </div>}
         {tab==='collection'&&<CollectionPanel animals={g.animals} adopted={g.adopted}/>}
         {tab==='adopted'&&<AdoptedWall animals={g.adopted}/>}
-        {tab==='log'&&<ActivityLog logs={g.logs}/>}
+        {tab==='log'&&<div>
+          <ActivityLog logs={g.logs}/>
+          <div style={{padding:'12px 20px',display:'flex',gap:8,flexWrap:'wrap'}}>
+            <button className="nd" onClick={()=>{saveToSlot(1);sfxCoin();alert('Saved!')}}>Save Slot 1</button>
+            <button className="nd" onClick={()=>{saveToSlot(2);sfxCoin();alert('Saved!')}}>Save Slot 2</button>
+            <button className="nd" onClick={()=>{saveToSlot(3);sfxCoin();alert('Saved!')}}>Save Slot 3</button>
+            <button className="nd" onClick={()=>{loadFromSlot(1)?window.location.reload():alert('Empty!')}}>Load 1</button>
+            <button className="nd" onClick={()=>{loadFromSlot(2)?window.location.reload():alert('Empty!')}}>Load 2</button>
+            <button className="nd" onClick={()=>{loadFromSlot(3)?window.location.reload():alert('Empty!')}}>Load 3</button>
+            <button className="nd" onClick={()=>{{const d=exportSave();const b=new Blob([d]);const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download='save.json';a.click()}}}>Export JSON</button>
+            <button className="nd" onClick={()=>{const input=document.createElement('input');input.type='file';input.accept='.json';input.onchange=e=>{{const r=new FileReader();r.onload=()=>{importSave(r.result);window.location.reload();};r.readAsText(e.target.files[0]);}};input.click();}}>Import JSON</button>
+            <button className="nd" style={{background:'#D44040',color:'#fff'}} onClick={()=>{if(confirm('Reset ALL progress?')){g.resetGame();window.location.reload();}}}>Reset Game</button>
+          </div>
+        </div>}
       </main>
 
       {tab==='world'&&(

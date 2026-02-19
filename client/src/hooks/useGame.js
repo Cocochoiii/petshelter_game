@@ -27,9 +27,8 @@ export function useGame() {
   const load = useCallback(async()=>{
     try{
       const d=await api.getState();
-      setGs(d.state); setAnimals(d.animals); setAdopted(d.adoptedAnimals||[]); setAdopters(d.adopters);
-      setLogs(d.logs); setCount(d.currentCount); setAch(d.achievements||[]);
-      if(d.newAchievements?.length) setNewAch(p=>[...p,...d.newAchievements]);
+      setGs(d.state); setAnimals(d.animals||[]); setAdopted(d.adopted||[]); setAdopters(d.adopters||[]);
+      setLogs(d.logs||[]); setCount(d.animals?.length||0); setAch(d.achievements||[]);
       const u=await api.getUpgrades(); setUpgrades(u.upgrades||[]);
     }catch(e){ showToast('Failed to load','error'); }
     finally{ setLoading(false); }

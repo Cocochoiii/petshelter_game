@@ -30,6 +30,11 @@ const STRAY_TYPES = [
   { species: 'rabbit', sprite: R_D0, coat: 'snow-white', breed: 'Angora', names: ['Snowball','Cotton','Pearl','Angel','Frost'] },
   { species: 'rabbit', sprite: R_D0, coat: 'cinnamon', breed: 'Holland Lop', names: ['Cinnamon','Nutmeg','Cocoa','Maple','Caramel'] },
   { species: 'rabbit', sprite: R_D0, coat: 'dutch', breed: 'Dutch Rabbit', names: ['Oreo','Thumper','Pepper','Dot','Cookie'] },
+  { species: 'cat', sprite: C_D0, coat: 'cream', breed: 'Scottish Fold', names: ['Mochi','Boba','Tofu','Nori'] },
+  { species: 'dog', sprite: D_D0, coat: 'steel', breed: 'Schnauzer', names: ['Storm','Steel','Ash','Gunner'] },
+  { species: 'rabbit', sprite: R_D0, coat: 'lop', breed: 'Netherland Dwarf', names: ['Maple','Acorn','Hazel','Chestnut'] },
+  { species: 'cat', sprite: C_D0, coat: 'tortie', breed: 'Burmese', names: ['Mocha','Truffle','Espresso','Latte'] },
+  { species: 'dog', sprite: D_D0, coat: 'cream', breed: 'Labrador', names: ['Max','Cooper','Charlie','Tucker'] },
 ];
 
 function CatchCanvas({ onCatch, shelterFull }) {
@@ -252,7 +257,9 @@ function CatchCanvas({ onCatch, shelterFull }) {
   }, [shelterFull, onCatch]);
 
   return <canvas ref={ref} width={W} height={H} onMouseMove={onMove} onClick={onClick}
-    className="catch-canvas" style={{ cursor: 'none' }} />;
+    onTouchStart={e=>{e.preventDefault();const t=e.touches[0];onClick({clientX:t.clientX,clientY:t.clientY,target:e.target});}}
+    onTouchMove={e=>{e.preventDefault();const t=e.touches[0];onMove({clientX:t.clientX,clientY:t.clientY,target:e.target});}}
+    className="catch-canvas" style={{ cursor: 'none', touchAction: 'none' }} />;
 }
 
 // ═══ MAIN COMPONENT ═══

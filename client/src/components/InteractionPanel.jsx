@@ -506,12 +506,10 @@ function MiniGameCanvas({ animal, interactionType, onComplete, onProgress }) {
       ref={ref}
       width={W}
       height={H}
-      onMouseDown={onDown}
-      onMouseMove={onMove}
-      onMouseUp={onUp}
-      onMouseLeave={onUp}
+      onMouseDown={onDown} onMouseMove={onMove} onMouseUp={onUp} onMouseLeave={onUp}
+      onTouchStart={e=>{e.preventDefault();onDown(e);}} onTouchMove={e=>{e.preventDefault();onMove(e);}} onTouchEnd={e=>{e.preventDefault();onUp(e);}}
       className="mini-canvas"
-      style={{ cursor: interactionType === 'clean' ? 'none' : interactionType === 'pet' ? 'none' : interactionType === 'feed' ? 'grab' : 'default' }}
+      style={{touchAction:"none", cursor: interactionType === 'clean' ? 'none' : interactionType === 'pet' ? 'none' : interactionType === 'feed' ? 'grab' : 'default' }}
     />
   );
 }

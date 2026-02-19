@@ -172,7 +172,8 @@ export default function AdopterSearch({ onFound, currentAdopters }) {
           <div className="catch-sub">Click on interested families (green hearts) to invite them! Current adopters: {currentAdopters}</div>
         </div>
       </div>
-      <canvas ref={ref} width={W} height={H} onClick={onClick} className="catch-canvas" style={{ cursor: 'pointer' }} />
+      <canvas ref={ref} width={W} height={H} onClick={onClick} className="catch-canvas" style={{ cursor: 'pointer', touchAction: 'none' }}
+      onTouchStart={e=>{e.preventDefault();const t=e.touches[0];onClick({clientX:t.clientX,clientY:t.clientY,target:e.target});}} />
     </div>
   );
 }

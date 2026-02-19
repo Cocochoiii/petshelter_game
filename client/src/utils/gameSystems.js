@@ -190,3 +190,44 @@ export function getCommunityEvent(day) {
   }
   return null;
 }
+
+// ═══ 8. SEASON SYSTEM ═══
+export function getSeason(day) {
+  const s = Math.floor(((day - 1) % 28) / 7);
+  return ['spring', 'summer', 'autumn', 'winter'][s];
+}
+export const SEASONS = {
+  spring: { name: 'Spring', color: '#FFB8C8', bgTint: 'rgba(255,200,210,0.06)', particle: '#FFB0C0' },
+  summer: { name: 'Summer', color: '#FFD93D', bgTint: 'rgba(255,230,100,0.05)', particle: '#FFE066' },
+  autumn: { name: 'Autumn', color: '#E8884A', bgTint: 'rgba(232,136,74,0.05)', particle: '#D07030' },
+  winter: { name: 'Winter', color: '#A8C8E8', bgTint: 'rgba(200,220,240,0.08)', particle: '#D0E0F0' },
+};
+
+// ═══ 9. SAVE SYSTEM ═══
+export function getSaveSlots() {
+  try { return JSON.parse(localStorage.getItem('pp_saves') || '{}'); } catch { return {}; }
+}
+export function saveToSlot(slot) {
+  const game = localStorage.getItem('pp_game');
+  const upgrades = localStorage.getItem('pet_paradise_upgrades');
+  const saves = getSaveSlots();
+  saves[slot] = { game, upgrades, date: new Date().toISOString() };
+  localStorage.setItem('pp_saves', JSON.stringify(saves));
+}
+export function loadFromSlot(slot) {
+  const saves = getSaveSlots();
+  const s = saves[slot];
+  if (!s) return false;
+  if (s.game) localStorage.setItem('pp_game', s.game);
+  if (s.upgrades) localStorage.setItem('pet_paradise_upgrades', s.upgrades);
+  return true;
+}
+export function exportSave() {
+  return JSON.stringify({ game: localStorage.getItem('pp_game'), upgrades: localStorage.getItem('pet_paradise_upgrades'), date: new Date().toISOString() });
+}
+export function importSave(jsonStr) {
+  const d = JSON.parse(jsonStr);
+  if (d.game) localStorage.setItem('pp_game', d.game);
+  if (d.upgrades) localStorage.setItem('pet_paradise_upgrades', d.upgrades);
+  return true;
+}
