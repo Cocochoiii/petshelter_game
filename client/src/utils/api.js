@@ -29,7 +29,17 @@ function calcMatch(a,ad){let s=50;if(ad.preference_species===a.species)s+=25;els
 function fresh(){const animals=[];for(let i=0;i<2;i++){const t=ANIMAL_TEMPLATES[i];animals.push({id:i+1,name:t.name,species:t.species,breed:t.breed,coat:t.coat,age:pick(['Baby','Young','Adult']),personality:t.personality,rarity:t.rarity,hygiene:randInt(30,60),happiness:randInt(30,55),health:randInt(40,65),hunger:randInt(25,50),adoptability:0,is_adopted:0,adopted_by:null,times_cleaned:0,times_walked:0,times_fed:0,days_in_shelter:0});}
   animals.forEach(a=>{a.adoptability=calcAd(a);});
   return save({state:{id:1,player_name:'',day:1,coins:600,reputation:10,shelter_level:1,max_capacity:6,total_rescued:2,total_adopted:0,total_cleaned:0,total_walked:0,total_fed:0,total_healed:0,total_trained:0,has_garden:0,has_clinic:0,has_playground:0,has_grooming_station:0,has_training_center:0,has_kitchen:0,best_match_score:0},animals,adopters:[],logs:[],achievements:[],nid:3});}
-function db(){let d=load();if(!d)d=fresh();return d;}
+function db(){
+  // Auto-reset each session unless explicitly saved
+  if(!sessionStorage.getItem('pp_session_started')){
+    sessionStorage.setItem('pp_session_started','1');
+    const saves=localStorage.getItem('pp_saves');
+    if(!saves||Object.keys(JSON.parse(saves||'{}')).length===0){
+      localStorage.removeItem('pp_game');localStorage.removeItem('pet_paradise_upgrades');
+    }
+  }
+  let d=load();if(!d)d=fresh();return d;
+}
 function gs(){return db().state;}
 function anims(){return db().animals.filter(a=>!a.is_adopted);}
 function adops(){return db().adopters.filter(a=>a.available!==false);}
