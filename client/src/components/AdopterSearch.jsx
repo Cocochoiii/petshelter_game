@@ -22,7 +22,10 @@ export default function AdopterSearch({ onFound, currentAdopters }) {
   const stateRef = useRef({
     walkers: [], score: 0, misses: 0, spawnTimer: 0, found: 0, particles: []
   });
-  const W = 900, H = 450;
+  const cRef2 = useRef(null);
+  const [dims, setDims] = useState({w:900,h:450});
+  useEffect(()=>{const el=cRef2.current?.parentElement;if(!el)return;const ro=new ResizeObserver(()=>{const r=el.getBoundingClientRect();setDims({w:Math.min(900,Math.floor(r.width-16)),h:Math.min(450,Math.floor(r.width*0.5))});});ro.observe(el);return()=>ro.disconnect();},[]);
+  const W=dims.w, H=dims.h;
 
   useEffect(() => {
     const s = stateRef.current;
@@ -172,7 +175,7 @@ export default function AdopterSearch({ onFound, currentAdopters }) {
           <div className="catch-sub">Click on interested families (green hearts) to invite them! Current adopters: {currentAdopters}</div>
         </div>
       </div>
-      <canvas ref={ref} width={W} height={H} onClick={onClick} className="catch-canvas" style={{ cursor: 'pointer', touchAction: 'none' }}
+      <canvas ref={e=>{ref.current=e;cRef2.current=e;}} width={W} height={H} onClick={onClick} className="catch-canvas" style={{ cursor: 'pointer', touchAction: 'none' }}
       onTouchStart={e=>{e.preventDefault();const t=e.touches[0];onClick({clientX:t.clientX,clientY:t.clientY,target:e.target});}} />
     </div>
   );

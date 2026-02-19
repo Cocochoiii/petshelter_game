@@ -48,7 +48,10 @@ function CatchCanvas({ onCatch, shelterFull }) {
     particles: [],
   });
   const rafRef = useRef(null);
-  const W = 900, H = 500;
+  const cRef = useRef(null);
+  const [dims, setDims] = useState({w:900,h:500});
+  useEffect(()=>{const el=cRef.current?.parentElement;if(!el)return;const ro=new ResizeObserver(()=>{const r=el.getBoundingClientRect();setDims({w:Math.min(900,Math.floor(r.width-16)),h:Math.min(500,Math.floor(r.width*0.55))});});ro.observe(el);return()=>ro.disconnect();},[]);
+  const W=dims.w, H=dims.h;
 
   // Spawn initial strays
   useEffect(() => {
@@ -256,7 +259,7 @@ function CatchCanvas({ onCatch, shelterFull }) {
     });
   }, [shelterFull, onCatch]);
 
-  return <canvas ref={ref} width={W} height={H} onMouseMove={onMove} onClick={onClick}
+  return <canvas ref={e=>{ref.current=e;cRef.current=e;}} width={W} height={H} onMouseMove={onMove} onClick={onClick}
     onTouchStart={e=>{e.preventDefault();const t=e.touches[0];onClick({clientX:t.clientX,clientY:t.clientY,target:e.target});}}
     onTouchMove={e=>{e.preventDefault();const t=e.touches[0];onMove({clientX:t.clientX,clientY:t.clientY,target:e.target});}}
     className="catch-canvas" style={{ cursor: 'none', touchAction: 'none' }} />;

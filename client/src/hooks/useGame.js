@@ -21,7 +21,7 @@ export function useGame() {
   const showToast = useCallback((m, t='info') => {
     if(tt.current) clearTimeout(tt.current);
     setToast({message:m,type:t});
-    tt.current = setTimeout(()=>setToast(null),3000);
+    tt.current = setTimeout(()=>setToast(null),3500);
   },[]);
 
   const load = useCallback(async()=>{

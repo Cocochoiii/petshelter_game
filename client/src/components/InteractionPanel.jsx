@@ -15,7 +15,10 @@ function MiniGameCanvas({ animal, interactionType, onComplete, onProgress }) {
   const stateRef = useRef({ progress: 0, particles: [], mouseDown: false, mx: 0, my: 0, scrubTrail: [], foodItems: [], petHearts: [], handX: 200, handY: 150 });
   const rafRef = useRef(null);
 
-  const W = 900, H = 500;
+  const [dims, setDims] = useState({w:900,h:500});
+  const contRef = useRef(null);
+  useEffect(()=>{const el=contRef.current;if(!el)return;const ro=new ResizeObserver(()=>{const r=el.getBoundingClientRect();setDims({w:Math.min(900,Math.floor(r.width-16)),h:Math.min(500,Math.floor(r.width*0.55))});});ro.observe(el);return()=>ro.disconnect();},[]);
+  const W=dims.w, H=dims.h;
 
   useEffect(() => {
     const s = stateRef.current;

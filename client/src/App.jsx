@@ -87,13 +87,7 @@ export default function App() {
     saveChallengeState({ day, challenges: generateDailyChallenges(day) });
   }, [g]);
 
-  if (g.loading) return (
-    <div className="load-screen">
-      <img src={spriteToURL(ICO_PAW, 10)} className="ld-img" alt="" />
-      <div className="ld-title">Pet Paradise</div>
-      <div className="ld-bar"><div className="ld-fill" /></div>
-    </div>
-  );
+  if (g.loading) return <div className="app"><div className="skeleton"><div className="skeleton-text" /><div className="skeleton-text" style={{width:'40%'}} /></div></div>;
 
   if (!started) return <WelcomeScreen onStart={async n => { localStorage.removeItem('pet_paradise_upgrades'); await g.setPlayerName(n); setStarted(true); startBGM(); }} />;
 

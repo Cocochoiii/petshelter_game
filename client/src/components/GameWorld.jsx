@@ -100,7 +100,7 @@ class Ent{
     this.tx=this.x;this.ty=this.y;this.dir='d';this.fi=0;this.ft=0;
     this.sp=0.008+Math.random()*0.005;
     this.mt=5000+Math.random()*8000;
-    this.st='idle';this.actionFx=null;this.petTimer=0;
+    this.st='idle';this.actionFx=null;this.petTimer=0;this.clickBounce=0;
     this.outOfPen=false;
     // Social
     this.friendId=null;
@@ -120,6 +120,7 @@ class Ent{
     // Slower frame animation (350ms instead of 220ms)
     this.ft+=dt;if(this.ft>350){this.ft=0;this.fi=(this.fi+1)%2;}
     if(this.petTimer>0)this.petTimer-=dt;
+    if(this.clickBounce>0)this.clickBounce-=dt;
     if(this.actionFx){this.actionFx.t+=dt;if(this.actionFx.t>2500){this.actionFx=null;this.returnToPen();}}
 
     // ═══ SOCIAL AI — ONLY when outOfPen (garden/playground) ═══
@@ -429,55 +430,54 @@ export default function GameWorld({gameState:gs,animals,adopters,lastAction,sele
       ctx.beginPath();ctx.arc(14*ST+2,smokeY-16,4+Math.sin(ts/700)*1.5,0,Math.PI*2);ctx.fill();
     }
 
-    // ── DRAW PENS (fenced enclosures) ──
+    // ── DRAW PENS (fenced enclosures — pixel wood style) ──
     const pens = getPens(gs);
     pens.forEach((pen, idx) => {
       const px = pen.x * ST, py = pen.y * ST;
       const pw = pen.w * ST, ph = pen.h * ST;
 
-      // Pen floor (slightly different shade)
-      ctx.fillStyle = idx % 2 === 0 ? 'rgba(200,180,150,0.15)' : 'rgba(180,160,140,0.1)';
-      ctx.fillRect(px, py, pw, ph);
-
-      // Fence posts and rails
-      ctx.strokeStyle = '#8B6F47';
-      ctx.lineWidth = 2;
-      // Top rail
-      ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + pw, py); ctx.stroke();
-      // Bottom rail
-      ctx.beginPath(); ctx.moveTo(px, py + ph); ctx.lineTo(px + pw, py + ph); ctx.stroke();
-      // Left rail
-      ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, py + ph); ctx.stroke();
-      // Right rail
-      ctx.beginPath(); ctx.moveTo(px + pw, py); ctx.lineTo(px + pw, py + ph); ctx.stroke();
-
-      // Fence posts (vertical sticks)
-      ctx.fillStyle = '#6B5030';
-      for (let i = 0; i <= pen.w; i++) {
-        ctx.fillRect(px + i * ST - 2, py - 4, 4, ph + 8);
+      // Grass floor with subtle pattern
+      ctx.fillStyle = idx % 2 === 0 ? 'rgba(130,208,130,0.12)' : 'rgba(150,224,150,0.08)';
+      ctx.fillRect(px+2, py+2, pw-4, ph-4);
+      // Tiny grass tufts
+      for(let gx=0;gx<3;gx++){
+        const tx=px+8+gx*(pw/3),ty=py+ph-10+Math.sin(idx+gx)*3;
+        ctx.fillStyle='rgba(104,168,104,0.25)';ctx.fillRect(tx,ty,2,4);ctx.fillRect(tx+3,ty+1,2,3);
       }
-      // Horizontal rails (double)
-      ctx.fillStyle = '#8B6F47';
-      ctx.fillRect(px, py + 4, pw, 2);
-      ctx.fillRect(px, py + ph - 6, pw, 2);
-      ctx.fillRect(px, py + Math.floor(ph / 2), pw, 2);
 
-      // Gate opening on bottom (if animal assigned)
+      // Wood fence posts (thick with grain)
+      for (let i = 0; i <= pen.w; i++) {
+        const fpx=px + i * ST;
+        ctx.fillStyle='#7A5830';ctx.fillRect(fpx-3, py-6, 6, ph+12); // main post
+        ctx.fillStyle='#8B6840';ctx.fillRect(fpx-2, py-5, 4, ph+10); // lighter center
+        ctx.fillStyle='#6A4820';ctx.fillRect(fpx-1, py-3, 1, ph+6); // grain line
+        // Post cap
+        ctx.fillStyle='#8B6F47';ctx.fillRect(fpx-4, py-8, 8, 4);
+      }
+      // Horizontal rails (double with wood color)
+      ctx.fillStyle='#8B6F47';
+      ctx.fillRect(px, py+6, pw, 3);
+      ctx.fillRect(px, py+ph-8, pw, 3);
+      ctx.fillStyle='#A08058';
+      ctx.fillRect(px, py+7, pw, 1); // highlight
+      ctx.fillRect(px, py+ph-7, pw, 1);
+
+      // Gate opening
       const assignedAnimal = ents.current.find(e => e.penId === idx);
       if (assignedAnimal) {
-        // Small gate opening
-        ctx.fillStyle = getTile('f')[0]?.[0] || '#E8DACA';
-        ctx.fillRect(px + pw / 2 - 8, py + ph - 2, 16, 4);
+        ctx.fillStyle='#E4CCA8';ctx.fillRect(px+pw/2-8, py+ph-3, 16, 6);
       }
 
-      // Bed inside pen
-      drawSprite(ctx, FURN_BED, px + 4, py + 6, SC * 0.55);
+      // Bed with pillow detail
+      drawSprite(ctx, FURN_BED, px + 4, py + 8, SC * 0.55);
 
-      // Water dish
-      ctx.fillStyle = '#5BA4E5';
-      ctx.beginPath(); ctx.ellipse(px + pw - 14, py + ph - 14, 5, 3, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#80C0E0';
-      ctx.beginPath(); ctx.ellipse(px + pw - 14, py + ph - 15, 3, 2, 0, 0, Math.PI * 2); ctx.fill();
+      // Water dish (AC blue)
+      ctx.fillStyle='#88B8D8';ctx.beginPath();ctx.ellipse(px+pw-16, py+ph-16, 6, 3, 0, 0, Math.PI*2);ctx.fill();
+      ctx.fillStyle='#A8D0E8';ctx.beginPath();ctx.ellipse(px+pw-16, py+ph-17, 4, 2, 0, 0, Math.PI*2);ctx.fill();
+
+      // Small food bowl
+      ctx.fillStyle='#D08060';ctx.beginPath();ctx.ellipse(px+pw-30, py+ph-14, 5, 3, 0, 0, Math.PI*2);ctx.fill();
+      ctx.fillStyle='#E8C870';ctx.beginPath();ctx.ellipse(px+pw-30, py+ph-15, 3, 2, 0, 0, Math.PI*2);ctx.fill();
 
       // Pen number
       ctx.font = 'bold 8px Quicksand';
@@ -705,7 +705,7 @@ export default function GameWorld({gameState:gs,animals,adopters,lastAction,sele
 
     // Shadow (scaled)
     ctx.fillStyle='rgba(0,0,0,0.1)';ctx.beginPath();ctx.ellipse(px+ST/2,py+ST-2,14*growthScale,5*growthScale,0,0,Math.PI*2);ctx.fill();
-    if(!ent.petTimer||ent.petTimer<=0){drawSprite(ctx,fr,px+(ST-AT*spriteSize)/2,py-6+offsetY,spriteSize,flip);}
+    if(!ent.petTimer||ent.petTimer<=0){const cb=ent.clickBounce>0?Math.sin(ent.clickBounce/600*Math.PI*4)*5*(ent.clickBounce/600):0;drawSprite(ctx,fr,px+(ST-AT*spriteSize)/2,py-6+offsetY-Math.abs(cb),spriteSize,flip);}
     // Baby bow / Senior glasses
     if(stage==='baby'){ctx.fillStyle='#FF8ED4';ctx.beginPath();ctx.arc(px+ST/2+8*growthScale,py-2+offsetY,4,0,Math.PI*2);ctx.fill();ctx.fillStyle='#E070B0';ctx.beginPath();ctx.arc(px+ST/2+8*growthScale,py-2+offsetY,2,0,Math.PI*2);ctx.fill();}
     if(stage==='senior'){ctx.strokeStyle='#6070A0';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(px+ST/2-5,py+4+offsetY,4,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(px+ST/2+7,py+4+offsetY,4,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.moveTo(px+ST/2-1,py+4+offsetY);ctx.lineTo(px+ST/2+3,py+4+offsetY);ctx.stroke();}
@@ -902,8 +902,9 @@ export default function GameWorld({gameState:gs,animals,adopters,lastAction,sele
         if(ent){
           if(selectedTool&&selectedTool!=='pet'){
             onAction?.(ent.data.id,selectedTool);
-            // Just show particles, don't move animal out of pen
-            for(let i=0;i<6;i++)ptcls.current.push(new Ptcl(ent.x*ST+ST/2,ent.y*ST,'pet'));
+            // Show particles + bounce animation
+            ent.clickBounce=600;
+            for(let i=0;i<6;i++)ptcls.current.push(new Ptcl(ent.x*ST+ST/2,ent.y*ST,selectedTool));
           }else if(selectedTool==='pet'){
             ent.petTimer=800;
             for(let i=0;i<3;i++)ptcls.current.push(new Ptcl(ent.x*ST+ST/2,ent.y*ST,'pet'));
